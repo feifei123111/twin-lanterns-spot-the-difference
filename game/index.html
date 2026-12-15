@@ -1214,7 +1214,7 @@ const store = {
   set(k,v){ try{ localStorage.setItem("twin-lanterns:"+k, JSON.stringify(v)); }catch(e){} }
 };
 let levelIdx = Math.min(store.get("level",0), LEVELS.length-1);
-let found, wrong, hintsUsed, hintsLeft, score, elapsed, playing, finished;
+let found, wrong, hintsUsed, hintsLeft, score, elapsed, playing, finished, streak;
 let marks = [];        // {x,y,at} rings for found differences
 let flashes = [];      // {x,y,at,side} wrong-click crosses
 let hintPulse = null;  // {x,y,at}
@@ -1363,13 +1363,13 @@ function refreshLevelBtns(){
   $("levelBtns").innerHTML = LEVELS.map((l,i) =>
     '<button class="lv' + (i===levelIdx ? " on" : "") +
     (doneScenes.has(i) ? " done" : "") + '" data-lv="' + i +
-    '" title="' + l.name + '">' + (i+1) + "</button>").join("");
+    '" title="' + l.name + " · " + ["Gentle","Easy","Breezy","Tricky","Sharp-eyed","Finale"][i] + " · " + l.edits.length + ' differences">' + (i+1) + "</button>").join("");
   for(const b of document.querySelectorAll(".lv"))
     b.addEventListener("click", () => startLevel(+b.dataset.lv));
 }
 function startLevel(i){
   levelIdx = i;
-  found = new Set(); wrong = 0; hintsUsed = 0; hintsLeft = 3;
+  found = new Set(); wrong = 0; streak = 0; hintsUsed = 0; hintsLeft = 3;
   score = 0; elapsed = 0; playing = true; finished = false;
   marks = []; flashes = []; hintPulse = null; confetti = [];
   $("veil").classList.remove("show");
@@ -1434,16 +1434,16 @@ function clickPicture(side, px, py){
     marks.push({ x:spot.x, y:spot.y, r:Math.min(52, Math.max(30, spot.r*.92)) });
     if(hintPulse && Math.hypot(hintPulse.x-spot.x, hintPulse.y-spot.y) < 4)
       hintPulse = null;
-    score += 1000;
+    streak++; score += 1000 + (streak-1)*100;
     sfx.found();
     const left = level.edits.length - found.size;
     say(left === 0 ? "That was the last one!" :
         left === 1 ? "Found it — just one still hiding…" :
-        "Found it! " + left + " still hiding.");
+        "Found it! " + left + " still hiding." + (streak>1 ? " Streak x"+streak+"!" : ""));
     refreshHud(true);
     if(left === 0) completeLevel();
   } else {
-    wrong++; score -= 75; elapsed += 5;
+    wrong++; streak = 0; score -= 75; elapsed += 5;
     flashes.push({ x:px, y:py, at:performance.now(), side });
     const board = side === 0 ? $("boardL") : $("boardR");
     board.classList.remove("shake"); void board.offsetWidth;
